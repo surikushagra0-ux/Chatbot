@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Echo · AI Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Inter', 'Poppins', -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1f2b2c 0%, #0f191b 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* chat card — elegant dark warm theme (no blue) */
+        .chat-container {
+            width: 100%;
+            max-width: 620px;
+            height: 85vh;
+            max-height: 750px;
+            background: #1e2829;
+            border-radius: 2rem;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(220, 190, 140, 0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        /* header — earthy / terracotta tones, no blue */
+        .chat-header {
+            background: #2b1f1a;
+            background: linear-gradient(105deg, #2a211c, #1f1814);
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid rgba(220, 180, 130, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            background: #b87c4f;
+            width: 46px;
+            height: 46px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.7rem;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.3);
+        }
+
+        .header-text h2 {
+            color: #fdebd0;
+            font-size: 1.35rem;
+            letter-spacing: -0.2px;
+            font-weight: 600;
+        }
+
+        .header-text p {
+            color: #cfb797;
+            font-size: 0.7rem;
+            margin-top: 4px;
+            font-weight: 400;
+        }
+
+        /* messages area */
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.3rem 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            scroll-behavior: smooth;
+            background: #152022;
+        }
+
+        .messages-area::-webkit-scrollbar {
+            width: 5px;
+        }
+        .messages-area::-webkit-scrollbar-track {
+            background: #2c3638;
+            border-radius: 12px;
+        }
+        .messages-area::-webkit-scrollbar-thumb {
+            background: #b68b60;
+            border-radius: 12px;
+        }
+
+        /* message bubbles */
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 85%;
+            animation: gentleAppear 0.2s ease;
+        }
+
+        @keyframes gentleAppear {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user-msg {
+            align-self: flex-end;
+        }
+
+        .bot-msg {
+            align-self: flex-start;
+        }
+
+        .bubble {
+            padding: 0.7rem 1.1rem;
+            border-radius: 1.5rem;
+            line-height: 1.45;
+            font-size: 0.94rem;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+            font-weight: 470;
+        }
+
+        .user-msg .bubble {
+            background: #8f6b4f;
+            background: linear-gradient(125deg, #a17354, #7c5a40);
+            color: #fff6ed;
+            border-bottom-right-radius: 0.3rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .bot-msg .bubble {
+            background: #2f3b3a;
+            color: #f6efdf;
+            border-bottom-left-radius: 0.3rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+            border: 1px solid rgba(205, 165, 110, 0.2);
+        }
+
+        .timestamp {
+            font-size: 0.62rem;
+            color: #9eaa9f;
+            margin: 4px 12px 2px 12px;
+            letter-spacing: 0.2px;
+        }
+
+        /* input area - organic / amber tones */
+        .input-area {
+            background: #1d2627;
+            padding: 0.9rem 1.2rem 1.2rem;
+            border-top: 1px solid #312a22;
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            background: #0f181a;
+            border-radius: 2rem;
+            padding: 0.5rem 1rem;
+            border: 1px solid #aa8b60;
+            transition: 0.2s;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: #dbb47a;
+            box-shadow: 0 0 0 2px rgba(219, 180, 122, 0.3);
+        }
+
+        #userInput {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #f7efdf;
+            font-size: 0.94rem;
+            resize: none;
+            font-family: inherit;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+
+        #userInput::placeholder {
+            color: #8c9a8f;
+            font-size: 0.85rem;
+        }
+
+        button {
+            background: #b87c4f;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #2b1f18;
+            font-size: 1.3rem;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+        }
+
+        button:hover {
+            background: #d19564;
+            transform: scale(0.96);
+            color: #1f140f;
+        }
+
+        .info-footer {
+            font-size: 0.68rem;
+            text-align: center;
+            padding: 8px;
+            color: #8d9b8c;
+            background: #121c1d;
+            border-top: 1px solid #2a3029;
+            letter-spacing: 0.2px;
+        }
+
+        @media (max-width: 500px) {
+            .chat-container {
+                height: 92vh;
+                border-radius: 1.5rem;
+            }
+            .message {
+                max-width: 92%;
+            }
+            .bubble {
+                font-size: 0.88rem;
+            }
+        }
+
+        /* special subtle highlight for bot name */
+        .accent-name {
+            color: #e7bc8b;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+<div class="chat-container">
+    <div class="chat-header">
+        <div class="avatar">🍃</div>
+        <div class="header-text">
+            <h2>Echo · mind</h2>
+            <p>thoughtful • maths • gk</p>
+        </div>
+    </div>
+
+    <div class="messages-area" id="messagesArea">
+        <!-- initial greeting will be dynamically set to "Hi! I'm ___" without any extra bubble clutter -->
+    </div>
+
+    <div class="input-area">
+        <div class="input-wrapper">
+            <textarea id="userInput" rows="1" placeholder="Say hi, ask a math problem, or explore..." style="min-height: 40px;"></textarea>
+        </div>
+        <button id="sendBtn" aria-label="Send">➤</button>
+    </div>
+    <div class="info-footer">
+        ✦  maths: 34+57, 12*8, sqrt(144), 2^6  ✦  GK: capitals, facts  ✦  chat freely
+    </div>
+</div>
+
+<script>
+    // ===============================
+    // CHATBOT NAME : "Echo" (you can change easily)
+    // NO BLUE COLORS, warm neutral theme
+    // HOMEPAGE GREETING: "Hi! I'm Echo"
+    // ===============================
+    const BOT_NAME = "Echo";
+    const BOT_DISPLAY_NAME = "Echo";
+
+    // DOM elements
+    const messagesArea = document.getElementById('messagesArea');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    // Helper: Auto-resize textarea
+    function autoResizeTextarea() {
+        userInput.style.height = 'auto';
+        userInput.style.height = Math.min(100, userInput.scrollHeight) + 'px';
+    }
+    userInput.addEventListener('input', autoResizeTextarea);
+
+    // Add message to chat (supports simple inline html like bold)
+    function addMessage(text, sender) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender === 'user' ? 'user-msg' : 'bot-msg'}`;
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.innerHTML = text;  // safe as we control output (no user unsanitized except in display)
+        
+        const timeSpan = document.createElement('div');
+        timeSpan.className = 'timestamp';
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        timeSpan.textContent = timeStr;
+
+        messageDiv.appendChild(bubble);
+        messageDiv.appendChild(timeSpan);
+        messagesArea.appendChild(messageDiv);
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    // Escape user input to prevent injection
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // ---------- KNOWLEDGE BASE (greetings, small talk, GK, maths) ----------
+
+    // Greetings and conversational patterns (warm, no blue)
+    const conversationPatterns = [
+        { keywords: ['hi', 'hello', 'hey', 'howdy', 'greetings', 'good morning', 'good afternoon', 'good evening'], 
+          response: `Hey there! 👋 I'm ${BOT_DISPLAY_NAME}, your friendly assistant. Ask me maths, general knowledge, or just chat.` },
+        { keywords: ['how are you', 'how do you do', 'how are things'], 
+          response: `I'm doing great, thank you! Always curious and ready to solve puzzles. How can I help you today? 🌼` },
+        { keywords: ['what\'s up', 'sup', 'whats good'], 
+          response: `Not much, just waiting for cool questions! Try a math problem like 24*7 or ask me a fact.` },
+        { keywords: ['thank', 'thanks', 'appreciate', 'good bot'], 
+          response: `You're very welcome! 😊 Happy to assist anytime.` },
+        { keywords: ['bye', 'goodbye', 'see you', 'take care', 'cya'], 
+          response: `Goodbye! 🌟 Have a wonderful day. Come back if you need help with maths or curious facts.` },
+        { keywords: ['your name', 'who are you', 'what are you', 'tell me about yourself'], 
+          response: `I'm ${BOT_DISPLAY_NAME}! I was designed for an AI mini project — I can handle basic maths, answer general knowledge, and have simple conversations.` }
+    ];
+
+    // General Knowledge (rich facts & answers, no blue)
+    const gkLibrary = [
+        { keywords: ['capital of france', 'france capital', 'paris capital'], response: "🇫🇷 The capital of France is **Paris** — the city of lights and romance." },
+        { keywords: ['capital of india', 'india capital', 'new delhi'], response: "🇮🇳 The capital of India is **New Delhi**." },
+        { keywords: ['capital of japan', 'japan capital', 'tokyo'], response: "🗼 The capital of Japan is **Tokyo**, a bustling metropolis." },
+        { keywords: ['capital of usa', 'us capital', 'washington dc', 'america capital'], response: "🇺🇸 The capital of the United States is **Washington, D.C.**" },
+        { keywords: ['largest ocean', 'biggest ocean'], response: "🌊 The Pacific Ocean is the largest and deepest ocean on Earth." },
+        { keywords: ['longest river', 'which river is longest', 'nile'], response: "🏞️ The Nile River (about 6,650 km) is often recognized as the world's longest river." },
+        { keywords: ['highest mountain', 'mount everest', 'tallest peak'], response: "🏔️ Mount Everest (8,848 meters / 29,029 ft) is Earth's highest mountain." },
+        { keywords: ['national bird of india', 'peacock', 'india bird'], response: "🦚 The national bird of India is the magnificent **Indian Peafowl** (Peacock)." },
+        { keywords: ['who wrote shakespeare', 'shakespeare plays'], response: "📜 William Shakespeare wrote classics like Hamlet, Macbeth, and Romeo & Juliet." },
+        { keywords: ['what is ai', 'artificial intelligence explain'], response: "🧠 AI means Artificial Intelligence — machines simulating human intelligence. I'm a tiny example!" },
+        { keywords: ['python language', 'what is python'], response: "🐍 Python is a versatile programming language, widely used in AI, web, and data science." },
+        { keywords: ['president of india', 'current president india'], response: "🇮🇳 The current President of India is **Droupadi Murmu** (as of recent term)." },
+        { keywords: ['largest desert', 'sahara desert'], response: "🏜️ The Sahara is the largest hot desert, but Antarctica is the largest cold desert." },
+        { keywords: ['who painted mona lisa', 'mona lisa artist'], response: "🎨 The Mona Lisa was painted by Leonardo da Vinci." },
+        { keywords: ['currency of japan', 'japan money'], response: "💴 The official currency of Japan is the **Japanese Yen** (JPY)." }
+    ];
+
+    // Simple greeting matcher (first priority for conversational tone)
+    function getConversationReply(text) {
+        const lower = text.toLowerCase();
+        for (let pat of conversationPatterns) {
+            for (let kw of pat.keywords) {
+                if (lower.includes(kw.toLowerCase())) {
+                    return pat.response;
+                }
+            }
+        }
+        return null;
+    }
+
+    // GK lookup
+    function getGKReply(text) {
+        const lower = text.toLowerCase();
+        for (let item of gkLibrary) {
+            for (let kw of item.keywords) {
+                if (lower.includes(kw.toLowerCase())) {
+                    return item.response;
+                }
+            }
+        }
+        return null;
+    }
+
+    // --- MATHS EVALUATION ENGINE (safe, supports sqrt, ^, + - * /) ---
+    function evaluateMathExpression(exprStr) {
+        try {
+            let processed = exprStr.replace(/\^/g, '**');
+            // convert sqrt(...) to Math.sqrt(...)
+            const sqrtRegex = /sqrt\(([^)]+)\)/gi;
+            processed = processed.replace(sqrtRegex, (match, inner) => {
+                let innerVal = evaluateMathExpression(inner);
+                if (typeof innerVal === 'number' && !isNaN(innerVal)) return `Math.sqrt(${innerVal})`;
+                return `Math.sqrt(${inner})`;
+            });
+            // optional √ symbol
+            if (processed.includes('√')) {
+                processed = processed.replace(/√\(?([^) ]+)\)?/g, (m, p1) => `Math.sqrt(${p1})`);
+            }
+            // only numbers, arithmetic operators, Math functions, parentheses, etc. Safe eval with Function
+            const mathFunction = new Function('Math', 'return (' + processed + ')');
+            const result = mathFunction(Math);
+            if (typeof result === 'number' && !isNaN(result) && isFinite(result)) {
+                return parseFloat(result.toFixed(8));
+            }
+            return null;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    // Extract math from natural language (what is 12+7, calculate etc)
+    function extractMathFromNatural(text) {
+        let lower = text.toLowerCase();
+        let cleaned = lower.replace(/(what is|calculate|solve|find|evaluate|compute|math|answer|give me)\s*/gi, '');
+        cleaned = cleaned.replace(/[?]/g, '');
+        // handle "sqrt of 49"
+        const sqrtOfMatch = /sqrt of\s+([\d\.]+)/i;
+        if (sqrtOfMatch.test(cleaned)) {
+            let num = cleaned.match(sqrtOfMatch)[1];
+            return `sqrt(${num})`;
+        }
+        // "square root of 81"
+        const squareRootMatch = /square root of\s+([\d\.]+)/i;
+        if (squareRootMatch.test(cleaned)) {
+            let num = cleaned.match(squareRootMatch)[1];
+            return `sqrt(${num})`;
+        }
+        // "5 squared" -> 5^2
+        const squaredPat = /(\d+)\s+squared/i;
+        if (squaredPat.test(cleaned)) {
+            let base = cleaned.match(squaredPat)[1];
+            return `${base}^2`;
+        }
+        // "2 to the power 4"
+        const powerPat = /(\d+)\s+to the power\s+(\d+)/i;
+        if (powerPat.test(cleaned)) {
+            let [, base, exp] = cleaned.match(powerPat);
+            return `${base}^${exp}`;
+        }
+        // "2 power 3"
+        const powerShort = /(\d+)\s+power\s+(\d+)/i;
+        if (powerShort.test(cleaned)) {
+            let [, base, exp] = cleaned.match(powerShort);
+            return `${base}^${exp}`;
+        }
+        // general expression with numbers and operators
+        const mathExprRegex = /[\d\.]+\s*[\+\-\*\/\^]+\s*[\d\.]+(?:\s*[\+\-\*\/\^]+\s*[\d\.]+)*/g;
+        let matches = cleaned.match(mathExprRegex);
+        if (matches && matches.length) {
+            let expr = matches[0].replace(/x/gi, '*').replace(/÷/g, '/');
+            return expr;
+        }
+        // if entire string is like 25*4 etc
+        if (/^[\d\.\s\+\-\*\/\^\(\)]+$/.test(cleaned.trim())) {
+            return cleaned.trim();
+        }
+        return null;
+    }
+
+    function isMathQuery(text) {
+        // contains digits and operators or keywords like sqrt, plus
+        const mathIndicators = /[\d\s]+\s*[\+\-\*\/\^]|sqrt|square root|squared|power/i;
+        return mathIndicators.test(text);
+    }
+
+    function handleMath(text) {
+        if (!isMathQuery(text)) return null;
+        let mathExpr = extractMathFromNatural(text);
+        if (!mathExpr) {
+            // maybe direct equation like "15/3"
+            const simpleCheck = /^[\d\s\+\-\*\/\^\(\)\.]+$/;
+            if (simpleCheck.test(text) && !/hello|hi|thank/i.test(text)) mathExpr = text;
+            else return null;
+        }
+        let result = evaluateMathExpression(mathExpr);
+        if (result !== null && typeof result === 'number') {
+            return `🧮 ${mathExpr} = **${result}**`;
+        } else {
+            return `⚠️ Couldn't parse "${mathExpr}". Use operators like + - * / ^ or sqrt(9). Example: 45/5, 12^2, sqrt(100)`;
+        }
+    }
+
+    // fun facts (fallback for "tell me fact" or curious)
+    function getRandomFact() {
+        const facts = [
+            "🦉 Did you know? A group of owls is called a parliament.",
+            "🍯 Honey never spoils — archaeologists found 3000-year-old honey in Egyptian tombs!",
+            "🌌 A day on Venus is longer than a year on Venus.",
+            "🐙 Octopuses have three hearts and blue blood.",
+            "🧠 Your brain uses about 20% of your body’s energy, though it's only 2% of your mass."
+        ];
+        return facts[Math.floor(Math.random() * facts.length)];
+    }
+
+    // the core response generator
+    function getBotResponse(userMsg) {
+        let msg = userMsg.trim();
+        if (msg === "") return "👂 I'm listening — just type something!";
+
+        // 1) small talk & greetings
+        let conversationReply = getConversationReply(msg);
+        if (conversationReply) return conversationReply;
+
+        // 2) general knowledge
+        let gkReply = getGKReply(msg);
+        if (gkReply) return gkReply;
+
+        // 3) maths handling
+        let mathReply = handleMath(msg);
+        if (mathReply) return mathReply;
+
+        // 4) explicit "fact" trigger
+        if (msg.toLowerCase().includes("fact") || msg.toLowerCase().includes("tell me something interesting")) {
+            return getRandomFact();
+        }
+
+        // 5) help / functionality info
+        if (msg.toLowerCase().includes("help") || msg.toLowerCase().includes("what can you do")) {
+            return `✨ I can help with:\n• Maths like "24*7", "sqrt(121)", "2^10"\n• General knowledge (capitals, rivers, facts)\n• Casual chat: hi, how are you, thanks, bye.\n• Fun facts: ask "tell me a fact" 🧩`;
+        }
+
+        // friendly fallback
+        const fallbacks = [
+            `🌸 Interesting! I'm still learning. Try a math problem like "45/9", or ask "capital of Japan".`,
+            `📖 I’m best at maths and general knowledge. For example: "What is 144/12?" or "largest ocean?"`,
+            `💬 Want to test me? Ask 'sqrt(81)', '25+36', or 'who wrote Romeo and Juliet?'`,
+            `🌿 Hmm, I'm not sure — but you can say "help" to see what I can do.`
+        ];
+        return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+    }
+
+    // -------------- HOMEPAGE INIT: only "Hi! I'm Echo" without extra messages ----------
+    function initializeHomePage() {
+        // clear the default static HTML inside messagesArea (if any, but we keep it empty initially)
+        messagesArea.innerHTML = '';
+        // display only ONE clean greeting: "Hi! I'm Echo"
+        const initialDiv = document.createElement('div');
+        initialDiv.className = 'message bot-msg';
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        // Homepage exactly: "Hi! I'm Echo"
+        bubble.innerHTML = `Hi! I'm ${BOT_DISPLAY_NAME} ✨`;
+        const timeSpan = document.createElement('div');
+        timeSpan.className = 'timestamp';
+        const now = new Date();
+        timeSpan.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        initialDiv.appendChild(bubble);
+        initialDiv.appendChild(timeSpan);
+        messagesArea.appendChild(initialDiv);
+    }
+
+    // Process user message, add to chat and reply
+    async function handleUserMessage() {
+        let rawMsg = userInput.value.trim();
+        if (rawMsg === "") return;
+        // add user message (escaped)
+        addMessage(escapeHtml(rawMsg), 'user');
+        userInput.value = "";
+        autoResizeTextarea();
+
+        const botReplyText = getBotResponse(rawMsg);
+        setTimeout(() => {
+            addMessage(botReplyText, 'bot');
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }, 130);
+    }
+
+    // event listeners
+    sendBtn.addEventListener('click', handleUserMessage);
+    userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleUserMessage();
+        }
+    });
+
+    // start with home page greeting only: "Hi! I'm Echo"
+    initializeHomePage();
+    userInput.focus();
+</script>
+</body>
+</html>
